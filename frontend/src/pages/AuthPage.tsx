@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChefHat, Loader2, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'signup' }) {
   const { login, signup } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: string } | null)?.from || '/cookbook';
 
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [name, setName] = useState('');
@@ -24,7 +26,7 @@ export function AuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 's
       } else {
         await login(email, password);
       }
-      navigate('/cookbook');
+      navigate(redirectTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
     } finally {

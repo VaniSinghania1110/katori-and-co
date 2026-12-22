@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   BookOpen,
@@ -9,10 +9,13 @@ import {
   Globe,
   Link2,
   Loader2,
+  Lock,
+  LogIn,
   Sparkles,
   Upload,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useAppMode } from '../context/ModeContext';
 
 type InputSource = 'upload' | 'youtube' | 'preset';
@@ -31,6 +34,7 @@ const LANG_OPTIONS: { key: PrefLang; label: string; hint: string }[] = [
 ];
 
 export function UploadAnalyzePage() {
+  const { user, loading: authLoading } = useAuth();
   const { mode, health } = useAppMode();
   const navigate = useNavigate();
 
@@ -62,6 +66,56 @@ export function UploadAnalyzePage() {
 
   const awsReady = Boolean(health?.aws_config.config_ready && health?.aws_config.credentials_found);
   const dynamoReady = Boolean(health?.storage_status?.dynamodb_configured);
+
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#6B5B4B]">
+        <Loader2 className="h-5 w-5 animate-spin text-[#C24D2C]" />
+        Loading Nuskha Lab…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-xl py-8 sm:py-12 animate-fade-in">
+        <div className="rounded-[28px] border-2 border-[#E4D5BC] bg-white p-7 text-center shadow-sm sm:p-10">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FDF1EC] text-[#C24D2C]">
+            <Lock className="h-7 w-7" />
+          </span>
+          <span className="mt-4 inline-block rounded-full bg-[#FFF2C2] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6E4400]">
+            Nuskha Lab · Members Only
+          </span>
+          <h1 className="mt-3 font-serif text-2xl font-bold text-[#2B2118] sm:text-3xl">
+            Sign up to create your own recipe book
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#665545]">
+            Uploading MP4 videos, extracting YouTube cooking steps, and saving custom recipes to
+            your personal <strong>Recipe Kitaab</strong> is available for signed-in users.
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/signup"
+              state={{ from: '/analyze' }}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C24D2C] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#9C381C]"
+            >
+              <Sparkles className="h-4 w-4" />
+              Sign up &amp; Start
+            </Link>
+            <Link
+              to="/login"
+              state={{ from: '/analyze' }}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DECDB3] bg-[#FBF6EC] px-6 py-2.5 text-sm font-semibold text-[#2B2118] transition hover:border-[#C24D2C]"
+            >
+              <LogIn className="h-4 w-4 text-[#C24D2C]" />
+              Login
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

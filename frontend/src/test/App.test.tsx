@@ -319,33 +319,24 @@ describe('Katori & Co. React App', () => {
     });
   });
 
-  it('renders clean UploadAnalyzePage with dish name, language picker, 3 sources, and no OpenCV sliders', async () => {
+  it('gates Nuskha Lab (/analyze) behind Login/Sign up for logged-out visitors', async () => {
     render(
-      <ModeProvider>
-        <MemoryRouter>
-          <UploadAnalyzePage />
-        </MemoryRouter>
-      </ModeProvider>
+      <AuthProvider>
+        <ModeProvider>
+          <MemoryRouter>
+            <UploadAnalyzePage />
+          </MemoryRouter>
+        </ModeProvider>
+      </AuthProvider>
     );
 
-    // Custom dish input + preferred language buttons present
-    const nameInput = screen.getByLabelText(/Aaj kya bana rahe ho\?/i);
-    fireEvent.change(nameInput, { target: { value: 'Mummy ki Pav Bhaji' } });
-    expect(nameInput).toHaveValue('Mummy ki Pav Bhaji');
-
-    fireEvent.click(screen.getByRole('button', { name: /हिन्दी \(Hindi\)/i }));
-    expect(screen.getByRole('button', { name: /हिन्दी \(Hindi\)/i })).toHaveAttribute('aria-pressed', 'true');
-
-    // All 3 sources present
-    expect(screen.getByRole('button', { name: /Upload Video/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /YouTube Link/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Transcript \/ Steps/i })).toBeInTheDocument();
-
-    // OpenCV sliders & hardcoded preset dropdown MUST NOT be visible to users
+    await waitFor(() => {
+      expect(screen.getByText(/Nuskha Lab · Members Only/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /Sign up & Start/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Login$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Recipe Book Banao/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Max frames:/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Threshold:/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Mock Family Recipe Preset/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Recipe Book Banao/i })).toBeInTheDocument();
   });
 
   it('detects step-appropriate utensils and visible ingredients for Mummy Mode', () => {

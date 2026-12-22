@@ -291,6 +291,11 @@ async def start_analysis(
 
     job_id = generate_job_id("job")
     current_user = get_optional_user(request)
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Please log in or sign up to use Nuskha Lab.",
+        )
     target_path: Optional[Path] = None
     display_name = clean_recipe_name or (f"{preset_key}_demo.mp4" if preset_key else "recipe_input.txt")
 
@@ -475,8 +480,14 @@ def resume_analysis_with_transcript(
     job_id: str,
     payload: ResumeTranscriptPayload,
     background_tasks: BackgroundTasks,
+    request: Request,
 ) -> AnalyzeAcceptedResponse:
     """Resume a PENDING_TRANSCRIPT job with a user-supplied Hindi/English/Hinglish transcript."""
+    if get_optional_user(request) is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Please log in or sign up to use Nuskha Lab.",
+        )
     cleaned = (payload.manual_transcript or "").strip()
     if not cleaned:
         raise HTTPException(
@@ -513,7 +524,16 @@ def resume_analysis_with_transcript(
 
 
 @router.post("/recipes/analyze/{job_id}/retry", response_model=AnalyzeAcceptedResponse)
-def retry_analysis(job_id: str, background_tasks: BackgroundTasks) -> AnalyzeAcceptedResponse:
+def retry_analysis(
+    job_id: str,
+    background_tasks: BackgroundTasks,
+    request: Request,
+) -> AnalyzeAcceptedResponse:
+    if get_optional_user(request) is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Please log in or sign up to use Nuskha Lab.",
+        )
     store = get_job_store()
     existing = store.get(job_id)
     if existing is None:

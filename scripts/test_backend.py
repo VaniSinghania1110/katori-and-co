@@ -150,55 +150,76 @@ class TestFastAPIBackend(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/recipes/{rid}").status_code, 404)
 
     def test_analyze_mock_pipeline_and_aws_guards(self) -> None:
-        # AWS mode without confirmation MUST be rejected (400)
-        blocked = self.client.post(
+        # Unauthenticated requests to Nuskha Lab MUST be rejected (401)
+        unauth = self.client.post(
             "/api/recipes/analyze",
-            data={"mode": "aws", "video_source": "demo_video", "aws_cost_confirmed": "false"},
+            data={"mode": "mock", "video_source": "demo_video"},
         )
-        self.assertEqual(blocked.status_code, 400)
+        self.assertEqual(unauth.status_code, 401)
 
-        # AWS mode even with confirmation MUST be rejected when unconfigured (400)
-        blocked2 = self.client.post(
-            "/api/recipes/analyze",
-            data={"mode": "aws", "video_source": "demo_video", "aws_cost_confirmed": "true"},
-        )
-        self.assertEqual(blocked2.status_code, 400)
+        # Sign up a local test user in isolated temp dir
+        from services.auth_service import AuthService
+        fake_auth = AuthService(users_file=Path(self._tmp.name) / "users.json", dynamo_service=MagicMock(is_configured=False))
+        with patch("backend.routers.auth.get_auth_service", return_value=fake_auth):
+            signup = self.client.post(
+                "/api/auth/signup",
+                json={"name": "Test Chef", "email": "chef@example.com", "password": "password123"},
+            )
+            self.assertEqual(signup.status_code, 200)
+            headers = {"Authorization": f"Bearer {signup.json()['token']}"}
 
-        # Mock mode with custom Hinglish transcript runs BackgroundTask synchronously inside TestClient!
-        tx = (
-            "[00:02] Kadhai mein 2 tbsp ghee garam karo.\n"
-            "[00:10] Ek chutki hing aur jeera daal kar golden brown hone tak bhuno.\n"
-        )
-        start = self.client.post(
-            "/api/recipes/analyze",
-            data={
-                "mode": "mock",
-                "video_source": "preset",
-                "preset_key": "tadka_dal",
-                "custom_transcript": tx,
-                "enable_visual_analysis": "false",
-                "auto_save": "true",
-            },
-        )
-        self.assertEqual(start.status_code, 200)
-        job_id = start.json()["job_id"]
+            # AWS mode without confirmation MUST be rejected (400)
+            blocked = self.client.post(
+                "/api/recipes/analyze",
+                headers=headers,
+                data={"mode": "aws", "video_source": "demo_video", "aws_cost_confirmed": "false"},
+            )
+            self.assertEqual(blocked.status_code, 400)
 
-        job_res = self.client.get(f"/api/jobs/{job_id}")
-        self.assertEqual(job_res.status_code, 200)
-        job = job_res.json()
-        self.assertEqual(job["status"], "COMPLETED")
-        self.assertIsNotNone(job["recipe"])
-        self.assertTrue(job["is_mock_pipeline"])
+            # AWS mode even with confirmation MUST be rejected when unconfigured (400)
+            blocked2 = self.client.post(
+                "/api/recipes/analyze",
+                headers=headers,
+                data={"mode": "aws", "video_source": "demo_video", "aws_cost_confirmed": "true"},
+            )
+            self.assertEqual(blocked2.status_code, 400)
 
-        # Jobs list
-        jobs_list = self.client.get("/api/jobs").json()
-        self.assertGreaterEqual(len(jobs_list), 1)
+            # Mock mode with custom Hinglish transcript runs BackgroundTask synchronously inside TestClient!
+            tx = (
+                "[00:02] Kadhai mein 2 tbsp ghee garam karo.\n"
+                "[00:10] Ek chutki hing aur jeera daal kar golden brown hone tak bhuno.\n"
+            )
+            start = self.client.post(
+                "/api/recipes/analyze",
+                headers=headers,
+                data={
+                    "mode": "mock",
+                    "video_source": "preset",
+                    "preset_key": "tadka_dal",
+                    "custom_transcript": tx,
+                    "enable_visual_analysis": "false",
+                    "auto_save": "true",
+                },
+            )
+            self.assertEqual(start.status_code, 200)
+            job_id = start.json()["job_id"]
 
-        # Retry endpoint
-        retry_res = self.client.post(f"/api/recipes/analyze/{job_id}/retry")
-        self.assertEqual(retry_res.status_code, 200)
-        retry_job = self.client.get(f"/api/jobs/{retry_res.json()['job_id']}").json()
-        self.assertEqual(retry_job["status"], "COMPLETED")
+            job_res = self.client.get(f"/api/jobs/{job_id}")
+            self.assertEqual(job_res.status_code, 200)
+            job = job_res.json()
+            self.assertEqual(job["status"], "COMPLETED")
+            self.assertIsNotNone(job["recipe"])
+            self.assertTrue(job["is_mock_pipeline"])
+
+            # Jobs list
+            jobs_list = self.client.get("/api/jobs").json()
+            self.assertGreaterEqual(len(jobs_list), 1)
+
+            # Retry endpoint
+            retry_res = self.client.post(f"/api/recipes/analyze/{job_id}/retry", headers=headers)
+            self.assertEqual(retry_res.status_code, 200)
+            retry_job = self.client.get(f"/api/jobs/{retry_res.json()['job_id']}").json()
+            self.assertEqual(retry_job["status"], "COMPLETED")
 
 
 if __name__ == "__main__":

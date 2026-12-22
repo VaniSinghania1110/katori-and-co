@@ -207,16 +207,27 @@ class TestTranscribeFallback(unittest.TestCase):
             "SubscriptionRequiredException: account verification pending"
         )
 
-        with patch("backend.routers.analyze.get_job_store", return_value=self.jobs), patch(
+        from services.auth_service import AuthService
+        fake_auth = AuthService(users_file=self.tmp / "users.json", dynamo_service=MagicMock(is_configured=False))
+        with patch("backend.routers.auth.get_auth_service", return_value=fake_auth), patch(
+            "backend.routers.analyze.get_job_store", return_value=self.jobs
+        ), patch(
             "backend.routers.analyze.get_aws_orchestrator", return_value=self.orch
         ), patch("backend.routers.analyze.inspect_local_aws_config", return_value=self.ready_report), patch(
             "services.aws_pipeline.inspect_local_aws_config", return_value=self.ready_report
         ):
             client = TestClient(create_app())
+            signup = client.post(
+                "/api/auth/signup",
+                json={"name": "Test Chef", "email": "chef@example.com", "password": "password123"},
+            )
+            self.assertEqual(signup.status_code, 200)
+            headers = {"Authorization": f"Bearer {signup.json()['token']}"}
 
             with open(self.clip, "rb") as f:
                 r = client.post(
                     "/api/recipes/analyze",
+                    headers=headers,
                     files={"file": ("sample.mp4", f, "video/mp4")},
                     data={"mode": "aws", "video_source": "upload", "aws_cost_confirmed": "true"},
                 )
@@ -238,6 +249,7 @@ class TestTranscribeFallback(unittest.TestCase):
             # Scenario 4: Missing/whitespace manual transcript MUST be rejected with 400
             bad_resume = client.post(
                 f"/api/recipes/analyze/{job_id}/resume",
+                headers=headers,
                 json={"manual_transcript": "   "},
             )
             self.assertEqual(bad_resume.status_code, 400)
@@ -248,6 +260,7 @@ class TestTranscribeFallback(unittest.TestCase):
 
             good_resume = client.post(
                 f"/api/recipes/analyze/{job_id}/resume",
+                headers=headers,
                 json={"manual_transcript": "[00:02] Kadhai mein thoda sa ghee garam karo."},
             )
             self.assertEqual(good_resume.status_code, 200, good_resume.text)
@@ -269,7 +282,7 @@ class TestTranscribeFallback(unittest.TestCase):
             # Scenario 5: Retry once Transcribe becomes available!
             self.mock_tx.start_and_wait.side_effect = None
             self.mock_tx.start_and_wait.return_value = _sample_aws_transcript()
-            retry_resp = client.post(f"/api/recipes/analyze/{job_id}/retry")
+            retry_resp = client.post(f"/api/recipes/analyze/{job_id}/retry", headers=headers)
             self.assertEqual(retry_resp.status_code, 200, retry_resp.text)
             retry_job = client.get(f"/api/jobs/{retry_resp.json()['job_id']}").json()
             self.assertEqual(retry_job["status"], "COMPLETED")
