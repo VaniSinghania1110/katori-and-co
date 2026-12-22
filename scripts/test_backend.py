@@ -80,7 +80,8 @@ class TestFastAPIBackend(unittest.TestCase):
         for p in self._patches:
             p.start()
 
-        self.client = TestClient(create_app())
+        with patch.dict("os.environ", {"SERVE_SPA": "false"}):
+            self.client = TestClient(create_app())
 
     def tearDown(self) -> None:
         for p in reversed(self._patches):

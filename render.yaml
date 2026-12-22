@@ -1,16 +1,15 @@
 services:
   - type: web
-    name: andaaz-se-api
-    runtime: python
+    name: katori-and-co
+    runtime: docker
     plan: free
     region: singapore
-    buildCommand: pip install --upgrade pip && pip install -r requirements-render.txt
-    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.10
+      - key: SERVE_SPA
+        value: "true"
       - key: AWS_REGION
         value: ap-south-1
       - key: S3_BUCKET_NAME
@@ -37,11 +36,9 @@ services:
         value: "8"
       - key: LOG_LEVEL
         value: INFO
-      # Set these securely in the Render Dashboard (NEVER commit to Git):
       - key: AUTH_SECRET
         generateValue: true
-      - key: CORS_ORIGINS
-        sync: false
+      # Set AWS credentials securely in Render Dashboard ONLY (never commit to Git):
       - key: AWS_ACCESS_KEY_ID
         sync: false
       - key: AWS_SECRET_ACCESS_KEY

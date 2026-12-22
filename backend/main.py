@@ -7,11 +7,12 @@ Run locally with:
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.routers import analyze, auth, recipes, system
@@ -71,14 +72,39 @@ def create_app() -> FastAPI:
     app.include_router(recipes.router)
     app.include_router(analyze.router)
 
-    @app.get("/", tags=["root"])
-    def root() -> dict:
-        return {
-            "app": "Andaaz Se API",
-            "version": "2.0.0",
-            "docs": "/docs",
-            "health": "/api/health",
-        }
+    frontend_dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+    serve_spa = os.getenv("SERVE_SPA", "true").strip().lower() not in {"0", "false", "no"}
+    spa_index = frontend_dist / "index.html"
+
+    if serve_spa and spa_index.exists():
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="spa-assets")
+
+        @app.get("/", include_in_schema=False)
+        def spa_root() -> FileResponse:
+            return FileResponse(spa_index)
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa_catch_all(full_path: str):
+            if full_path.startswith(("api/", "media/", "docs", "redoc", "openapi.json")):
+                raise HTTPException(status_code=404, detail="Not found")
+            candidate = (frontend_dist / full_path).resolve()
+            if (
+                str(candidate).startswith(str(frontend_dist.resolve()))
+                and candidate.is_file()
+            ):
+                return FileResponse(candidate)
+            return FileResponse(spa_index)
+    else:
+        @app.get("/", tags=["root"])
+        def root() -> dict:
+            return {
+                "app": "Katori & Co. API",
+                "version": "2.0.0",
+                "docs": "/docs",
+                "health": "/api/health",
+            }
 
     return app
 

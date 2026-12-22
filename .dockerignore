@@ -1,0 +1,17 @@
+# Ignore local secrets, runtime data, and build caches inside Docker builds
+.git
+.env
+.env.*
+!.env.example
+.aws/
+.venv/
+venv/
+data/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+*.mp4
+*.mov
+*.pem
+*.key
