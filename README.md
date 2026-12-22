@@ -1,4 +1,4 @@
-# Andaaz Se
+# Katori & Co.
 
 > *"Every family recipe has a story. Let's preserve it."*
 
