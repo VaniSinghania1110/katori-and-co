@@ -1,0 +1,26 @@
+# Core Frontend
+streamlit>=1.40.0
+
+# AWS SDK & Agent Orchestration
+boto3>=1.35.0
+botocore[crt]>=1.40.0
+strands-agents>=1.0.0
+
+# Video & Image Processing (modular visual analysis)
+opencv-python-headless>=4.10.0
+pillow>=10.4.0
+
+# Configuration & Structured Data Validation
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+
+# PDF Export
+fpdf2>=2.8.0
+
+# FastAPI Backend (Phase 2: React + FastAPI)
+fastapi>=0.115.0
+uvicorn>=0.32.0
+python-multipart>=0.0.12
+
+# YouTube Caption Extraction
+youtube-transcript-api>=1.0.0

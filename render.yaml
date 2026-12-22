@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: andaaz-se-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install --upgrade pip && pip install -r requirements-render.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: AWS_REGION
+        value: ap-south-1
+      - key: S3_BUCKET_NAME
+        value: andaaz-se-cookbook-9839-mum
+      - key: S3_UPLOAD_PREFIX
+        value: andaaz-se/videos
+      - key: DYNAMODB_TABLE_NAME
+        value: andaaz-se-cookbook
+      - key: BEDROCK_MODEL_ID
+        value: apac.amazon.nova-lite-v1:0
+      - key: BEDROCK_VISION_MODEL_ID
+        value: apac.amazon.nova-lite-v1:0
+      - key: TRANSCRIBE_LANGUAGE_MODE
+        value: multi
+      - key: TRANSCRIBE_PRIMARY_LANGUAGE
+        value: hi-IN
+      - key: TRANSCRIBE_LANGUAGE_OPTIONS
+        value: hi-IN,en-IN
+      - key: ENABLE_VISUAL_ANALYSIS
+        value: "true"
+      - key: MAX_VIDEO_MB
+        value: "100"
+      - key: MAX_EXTRACTED_FRAMES
+        value: "8"
+      - key: LOG_LEVEL
+        value: INFO
+      # Set these securely in the Render Dashboard (NEVER commit to Git):
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_SESSION_TOKEN
+        sync: false

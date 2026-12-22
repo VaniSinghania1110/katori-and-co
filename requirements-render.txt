@@ -1,0 +1,23 @@
+# Production dependencies for the Andaaz Se FastAPI backend on Render.
+# Excludes Streamlit-only UI packages to keep build times fast and RAM low.
+
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+
+# AWS SDK & Agent Orchestration
+boto3>=1.35.0
+botocore[crt]>=1.40.0
+strands-agents>=1.0.0
+
+# Video & Image Processing (modular OpenCV keyframe extraction)
+opencv-python-headless>=4.10.0
+pillow>=10.4.0
+
+# Configuration, Validation & PDF Export
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+fpdf2>=2.8.0
+
+# YouTube Caption Extraction
+youtube-transcript-api>=1.0.0

@@ -1,0 +1,50 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+
+# Node / Frontend Build Artifacts
+node_modules/
+dist/
+.vercel/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Local Runtime Data (uploaded videos, extracted frames, local cookbook)
+data/
+!data/.gitkeep
+*.db
+*.sqlite3
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Media files (avoid accidentally committing sample cooking videos)
+*.mp4
+*.mov
+*.MOV
+*.MP4
+*.avi
+*.mkv
