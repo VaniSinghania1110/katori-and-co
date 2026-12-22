@@ -211,7 +211,7 @@ export function UploadAnalyzePage() {
           <BookOpen className="h-4 w-4 shrink-0 text-[#C27D00]" />
           <span>
             {dynamoReady
-              ? 'Mock AI Mode active (zero Bedrock/Transcribe charges). Generated recipes save locally and sync to your AWS DynamoDB cookbook.'
+              ? 'Generated recipes save locally and sync to your AWS DynamoDB cookbook.'
               : 'Mock AI Mode active (zero AWS charges). Generated recipes save automatically to My Cookbook.'}
           </span>
         </div>
