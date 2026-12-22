@@ -26,8 +26,9 @@ venv/
 env/
 
 # Local Runtime Data (uploaded videos, extracted frames, local cookbook)
-data/
-!data/.gitkeep
+# Leading slash keeps frontend/src/data/ tracked in Git
+/data/
+!/data/.gitkeep
 *.db
 *.sqlite3
 
